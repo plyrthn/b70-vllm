@@ -22,8 +22,9 @@ git config --global --add safe.directory '*'
 git clone -q -b release/v0.1.17 https://github.com/vllm-project/vllm-xpu-kernels.git "$W/xk"
 git -C "$W/xk" apply "$K/xk-fold-b70.patch" "$K/zero-sum-guard.patch"
 cp "$K"/b70_prod_*.conf "$W/xk/csrc/xpu/attn/kernel_configs/"
-git clone -q https://github.com/intel/sycl-tla.git "$W/tla"
-git -C "$W/tla" checkout -q 7b56b936b87f799f80dde60c2fd8d11c1128cebb
+git init -q "$W/tla"   # the pinned commit is not on a branch, so fetch it by hash
+git -C "$W/tla" fetch -q --depth 1 https://github.com/intel/sycl-tla.git 7b56b936b87f799f80dde60c2fd8d11c1128cebb
+git -C "$W/tla" checkout -q FETCH_HEAD
 git -C "$W/tla" apply "$K/tla-fast3-b70.patch"
 
 cd "$W/xk"
