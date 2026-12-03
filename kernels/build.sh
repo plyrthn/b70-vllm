@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 BASE=${BASE:-$(sed -n 's/^ARG BASE=//p' docker/Dockerfile)}
 MEM=${MEM:-24g}
 docker rm -f b70-kernels >/dev/null 2>&1 || true
-docker create --name b70-kernels --memory="$MEM" --memory-swap="$MEM" -e K=/kernels -e OUT=/out -e JOBS="${JOBS:-1}" "$BASE" bash /kernels/build-in-image.sh
+docker create --name b70-kernels --memory="$MEM" --memory-swap="$MEM" -e K=/kernels -e OUT=/out -e JOBS="${JOBS:-1}" --entrypoint bash "$BASE" /kernels/build-in-image.sh
 docker cp kernels b70-kernels:/kernels
 docker start -a b70-kernels
 docker cp b70-kernels:/out/. kernels/
