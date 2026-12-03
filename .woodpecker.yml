@@ -1,0 +1,48 @@
+when:
+  - event: push
+    branch: main
+  - event: tag
+  - event: manual
+
+# Base image = the one docker/Dockerfile builds on, so the overlay tests run against the real vLLM sources.
+steps:
+  overlay-tests:
+    image: vllm/vllm-openai-xpu:v0.34.0@sha256:cb55d8cffeb1851c552c4b002a5e8be21daa99a51a678d53c57f271e7c16b3f0
+    commands:
+      - pip install -q pytest
+      - B70_VLLM_SRC=/opt/venv/lib/python3.12/site-packages python -m pytest tests -q
+
+  # The attention and MoE kernels only fit the base image's torch and vllm-xpu-kernels build, so they are rebuilt per base
+  # bump (kernels/build.sh, kernels/moe-gemv/build.sh, needs oneAPI 2026.0) and attached to a release of this repo.
+  fetch-kernels:
+    image: alpine:3
+    commands:
+      - apk add --no-cache curl
+      - mkdir -p kernels
+      - curl -fsSL -o kernels/libattn_kernels_xe_2.b70.so https://github.com/plyrthn/b70-vllm/releases/download/kernels-v0.34.0/libattn_kernels_xe_2.b70.so
+      - curl -fsSL -o kernels/b70_moe_gemv.so https://github.com/plyrthn/b70-vllm/releases/download/kernels-v0.34.0/b70_moe_gemv.so
+
+  overlay:
+    image: alpine/git
+    commands:
+      - apk add --no-cache bash
+      - docker/overlay.sh
+
+  publish:
+    image: woodpeckerci/plugin-docker-buildx
+    settings:
+      repo: ghcr.io/plyrthn/b70-vllm
+      dockerfile: docker/Dockerfile
+      context: .
+      registry: ghcr.io
+      username:
+        from_secret: ghcr_user
+      password:
+        from_secret: ghcr_token
+      tags:
+        - v0.34.0-b70.1
+        - latest
+      cache_from: "ghcr.io/plyrthn/b70-vllm:buildcache"
+      cache_to: "type=registry,ref=ghcr.io/plyrthn/b70-vllm:buildcache,mode=max"
+    when:
+      - event: [tag, manual]

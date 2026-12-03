@@ -1,10 +1,10 @@
-# Prebuilt B70 image: pinned vLLM XPU v0.32.0 + the B70 fork changes (docker/fork.env) + the B70 attention kernels baked in.
+# Prebuilt B70 image: pinned vLLM XPU v0.34.0 + the B70 fork changes (docker/fork.env) + the B70 attention kernels baked in.
 # Build from the repo root with docker/build.sh (it exports build/overlay from the forks and fetches the kernels), or:
 #   docker/overlay.sh &&
-#   docker build -f docker/Dockerfile -t ghcr.io/riceharvest/b70-vllm:v0.32.0-b70.7 .
-FROM vllm/vllm-openai-xpu:v0.32.0@sha256:20509fabe50dda62c09c0786d1a6effa299d3dbdddcc49331b93e65144652a8c
-LABEL org.opencontainers.image.source="https://github.com/riceharvest/b70-qwen38-cookbook" \
-      org.opencontainers.image.description="vLLM XPU v0.32.0 for Intel Arc Pro B70: B70 fork changes + B70 attention kernels baked in" \
+#   docker build -f docker/Dockerfile -t ghcr.io/plyrthn/b70-vllm:v0.34.0-b70.1 .
+FROM vllm/vllm-openai-xpu:v0.34.0@sha256:cb55d8cffeb1851c552c4b002a5e8be21daa99a51a678d53c57f271e7c16b3f0
+LABEL org.opencontainers.image.source="https://github.com/plyrthn/b70-vllm" \
+      org.opencontainers.image.description="vLLM XPU v0.34.0 for Intel Arc Pro B70: B70 fork changes + B70 attention kernels baked in" \
       org.opencontainers.image.licenses="MIT"
 COPY runtime /opt/b70
 COPY kernels/b70_moe_gemv.so /opt/b70moe/b70_moe_gemv.so
