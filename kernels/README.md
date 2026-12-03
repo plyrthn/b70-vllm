@@ -1,13 +1,10 @@
 # Attention kernels
 
-`serve.sh` mounts `libattn_kernels_xe_2.b70.so` over the attention library in the vLLM XPU image. Download it from the
-[GitHub release](../../releases) into this folder, or rebuild it with `build.sh`. Without it, `serve.sh` falls back to the
-stock kernels. That still works, just slower.
+The image bakes in `libattn_kernels_xe_2.b70.so` over the attention library of the vLLM XPU base image, plus `b70_moe_gemv.so`.
+Both are compiled by the `kernels` stage of `docker/Dockerfile` (`build-in-image.sh`) against the base image's own torch and
+vllm-xpu-kernels build, so they have to be rebuilt on every base bump. `./build.sh` extracts them into `./out/`.
 
-It's built from vllm-xpu-kernels `release/0.1.15.4` + sycl-tla `87f68506` (what the pinned `vllm/vllm-openai-xpu:v0.31.0`
-image ships) plus two patches. **It only fits that kernel build.** `vllm/vllm-openai-xpu:v0.32.0` ships the same vllm-xpu-kernels
-0.1.15.4 and torch 2.14 (byte-identical `.so` files), so the same `.so` serves both. If you change the image, check that
-first, or drop the mount, or rebuild.
+Built from vllm-xpu-kernels `release/v0.1.17` + sycl-tla `7b56b936` plus the patches below.
 
 | Patch | What it does | Effect on a B70 |
 |---|---|---|
@@ -29,9 +26,9 @@ Upstream versions of the fp8 conversion (opt-in, default behaviour unchanged):
 
 ## Building
 
-`ONEAPI=/path/to/oneapi ./build.sh` takes ~25 min on a 32-thread desktop (tested; the output is bit-identical to the release `.so`). It needs icpx 2026.0 and builds for BMG-G31 only
-(`VLLM_XPU_XE2_AOT_DEVICES=bmg-g31-a0`). Most of the time goes into the serial GPU codegen at link time, so extra `-j`
-barely helps. Each icpx job can take ~8 GB of RAM, so keep `JOBS` at 2-4.
+The `kernels` stage installs icpx 2026.0 from Intel's apt repo and builds for BMG-G31 only (`VLLM_XPU_XE2_AOT_DEVICES=bmg-g31-a0`).
+Expect 25+ minutes (most of it serial GPU codegen at link time, so extra `-j` barely helps) and keep `JOBS` at 2-4: each icpx
+job can take ~8 GB of RAM. Not yet built on this base (v0.34.0); the patches apply cleanly to `release/v0.1.17` and sycl-tla `7b56b936`.
 
 ## Licenses
 

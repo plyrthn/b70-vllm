@@ -1,14 +1,23 @@
 # Prebuilt B70 image: pinned vLLM XPU v0.34.0 + the B70 fork changes (docker/fork.env) + the B70 attention kernels baked in.
-# Build from the repo root with docker/build.sh (it exports build/overlay from the forks and fetches the kernels), or:
+# Build from the repo root with docker/build.sh (it exports build/overlay from the forks first), or:
 #   docker/overlay.sh &&
 #   docker build -f docker/Dockerfile -t ghcr.io/plyrthn/b70-vllm:v0.34.0-b70.1 .
-FROM vllm/vllm-openai-xpu:v0.34.0@sha256:cb55d8cffeb1851c552c4b002a5e8be21daa99a51a678d53c57f271e7c16b3f0
+# The kernels stage compiles both B70 kernel libraries against this base image (no host toolchain needed, ~25+ min, cached by
+# layer); `docker build --target kernels --output type=local,dest=out -f docker/Dockerfile .` extracts them.
+ARG BASE=vllm/vllm-openai-xpu:v0.34.0@sha256:cb55d8cffeb1851c552c4b002a5e8be21daa99a51a678d53c57f271e7c16b3f0
+
+FROM ${BASE} AS kernels
+ARG JOBS=2
+COPY kernels /src/kernels
+RUN JOBS=${JOBS} bash /src/kernels/build-in-image.sh
+
+FROM ${BASE}
 LABEL org.opencontainers.image.source="https://github.com/plyrthn/b70-vllm" \
       org.opencontainers.image.description="vLLM XPU v0.34.0 for Intel Arc Pro B70: B70 fork changes + B70 attention kernels baked in" \
       org.opencontainers.image.licenses="MIT"
 COPY runtime /opt/b70
-COPY kernels/b70_moe_gemv.so /opt/b70moe/b70_moe_gemv.so
-COPY kernels/libattn_kernels_xe_2.b70.so /opt/venv/lib/python3.12/site-packages/vllm_xpu_kernels/libattn_kernels_xe_2.so
+COPY --from=kernels /out/b70_moe_gemv.so /opt/b70moe/b70_moe_gemv.so
+COPY --from=kernels /out/libattn_kernels_xe_2.b70.so /opt/venv/lib/python3.12/site-packages/vllm_xpu_kernels/libattn_kernels_xe_2.so
 # The fork files replace whole files (tests/test_overlay.py checks the image's originals equal the fork base). Every change
 # is switched by an env var at runtime, so it changes nothing until a B70_* var turns it on.
 COPY build/overlay/site-packages/ /opt/venv/lib/python3.12/site-packages/
