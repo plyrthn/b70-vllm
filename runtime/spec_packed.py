@@ -44,7 +44,7 @@ def _packed(q, k, v, out, cu_seqlens_q, seqused_k, block_table, max_seqlen_k, k_
             softmax_scale, s_aux, window_size, softcap):
     B = cu_seqlens_q.numel() - 1; ql = q.shape[0] // B; Hq, D = q.shape[1], q.shape[2]
     Hkv = k.shape[2]; G = Hq // Hkv
-    if s_aux is not None or softcap != 0.0 or tuple(window_size) != (-1, -1) or ql < 2:
+    if q.shape[0] != B * ql or s_aux is not None or softcap != 0.0 or tuple(window_size) != (-1, -1) or ql < 2:
         return _orig(q, k, v, out, cu_seqlens_q, seqused_k, block_table, max_seqlen_k, k_descale, v_descale,
                      softmax_scale, s_aux, window_size, softcap)
     # [B*ql, Hkv*G, D] -> [B, Hkv*(ql*G), D] rows ordered (kv head, position, head-in-group)

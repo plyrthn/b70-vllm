@@ -40,7 +40,17 @@ jobs:
         run: docker/overlay.sh
 
       # one icpx job peaks ~8 GB, so a single job fits the 16 GB runner
+      - name: kernel cache
+        id: kc
+        uses: actions/cache@v4
+        with:
+          path: |
+            kernels/b70_moe_gemv.so
+            kernels/libattn_kernels_xe_2.b70.so
+          key: kernels-${{ hashFiles('kernels/**', 'docker/Dockerfile') }}
+
       - name: kernels
+        if: steps.kc.outputs.cache-hit != 'true'
         run: MEM=15g bash kernels/build.sh
 
       - name: image
