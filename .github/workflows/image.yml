@@ -34,7 +34,7 @@ jobs:
         run: |
           BASE=$(sed -n 's/^ARG BASE=//p' docker/Dockerfile)
           docker run --rm -v "$PWD:/w" -w /w -e B70_VLLM_SRC=/opt/venv/lib/python3.12/site-packages --entrypoint bash "$BASE" \
-            -c "pip install -q pytest && python -m pytest tests -q"
+            -c "git config --global --add safe.directory /w && pip install -q pytest && python -m pytest tests -q"
 
       - name: overlay
         run: docker/overlay.sh
