@@ -4,7 +4,7 @@ when:
   - event: tag
   - event: manual
 
-# docker/Dockerfile compiles the B70 kernels itself (kernels stage, cached in the registry), so this needs no host toolchain.
+# The kernels step compiles the B70 kernels in a memory-capped container (kernels/build.sh); docker/Dockerfile just copies them in.
 # Base image = the one docker/Dockerfile builds on, so the overlay tests run against the real vLLM sources.
 steps:
   overlay-tests:
@@ -19,14 +19,24 @@ steps:
       - apk add --no-cache bash
       - docker/overlay.sh
 
+  kernels:
+    image: docker:cli
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      MEM: 24g
+    commands:
+      - apk add --no-cache bash
+      - bash kernels/build.sh
+    when:
+      - event: [tag, manual]
+
   publish:
     image: woodpeckerci/plugin-docker-buildx
     settings:
       repo: ghcr.io/plyrthn/b70-vllm
       dockerfile: docker/Dockerfile
       context: .
-      build_args:
-        - JOBS=1
       registry: ghcr.io
       username:
         from_secret: ghcr_user
