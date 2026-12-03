@@ -3,7 +3,7 @@
 #   docker/overlay.sh &&
 #   docker build -f docker/Dockerfile -t ghcr.io/plyrthn/b70-vllm:v0.34.0-b70.1 .
 # The two kernel .so files (kernels/*.so) come from kernels/build.sh, which compiles them inside this base image with a memory
-# cap (CI does it in the `kernels` step of .woodpecker.yml before this build).
+# cap (CI does it in the kernels step of .github/workflows/image.yml before this build).
 ARG BASE=vllm/vllm-openai-xpu:v0.34.0@sha256:cb55d8cffeb1851c552c4b002a5e8be21daa99a51a678d53c57f271e7c16b3f0
 
 FROM ${BASE}

@@ -1,0 +1,58 @@
+name: image
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      push:
+        description: push the image to ghcr
+        type: boolean
+        default: false
+
+env:
+  IMAGE: ghcr.io/plyrthn/b70-vllm
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      # the base image + the icpx install need more disk than a fresh runner leaves free
+      - name: free disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo docker image prune -af
+          df -h /
+
+      - name: overlay tests
+        run: |
+          BASE=$(sed -n 's/^ARG BASE=//p' docker/Dockerfile)
+          docker run --rm -v "$PWD:/w" -w /w -e B70_VLLM_SRC=/opt/venv/lib/python3.12/site-packages --entrypoint bash "$BASE" \
+            -c "pip install -q pytest && python -m pytest tests -q"
+
+      - name: overlay
+        run: docker/overlay.sh
+
+      # one icpx job peaks ~8 GB, so a single job fits the 16 GB runner
+      - name: kernels
+        run: MEM=15g bash kernels/build.sh
+
+      - name: image
+        run: |
+          VER=${GITHUB_REF_NAME}
+          [ "${GITHUB_REF_TYPE}" = tag ] || VER=dev
+          docker build -f docker/Dockerfile -t "$IMAGE:$VER" -t "$IMAGE:latest" .
+          echo "VER=$VER" >> "$GITHUB_ENV"
+
+      - name: push
+        if: github.ref_type == 'tag' || inputs.push
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:$VER"
+          [ "$VER" = dev ] || docker push "$IMAGE:latest"

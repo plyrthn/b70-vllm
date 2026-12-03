@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs inside the pinned vLLM XPU base image (CI: the `kernels` step of .woodpecker.yml, with a memory cap; locally: kernels/build.sh). Installs icpx 2026.0 from Intel's apt
+# Runs inside the pinned vLLM XPU base image (CI: the kernels step of .github/workflows/image.yml; locally: kernels/build.sh, memory-capped). Installs icpx 2026.0 from Intel's apt
 # repo, then builds the two B70 kernel libraries into /out:
 #   libattn_kernels_xe_2.b70.so   vllm-xpu-kernels release/v0.1.17 + sycl-tla 7b56b936 + xk-fold, zero-sum-guard, tla-fast3
 #   b70_moe_gemv.so               int4 MoE decode GEMV
