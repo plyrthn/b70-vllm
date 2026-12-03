@@ -24,7 +24,7 @@ steps:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
-      MEM: 24g
+      MEM: 32g
     commands:
       - apk add --no-cache bash
       - bash kernels/build.sh
