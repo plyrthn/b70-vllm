@@ -183,13 +183,11 @@ def test_spec_packed_graph_split_rule():
 
 
 @needs_src
-def test_spec_greedy_warmup_runs_second_pass(overlaid):
-    sandbox = overlaid
-    w = (sandbox / "vllm/v1/worker/gpu/warmup.py").read_text()
-    assert "B70_SPEC_GREEDY_WARMUP" in w
-    assert "worker_sample_tokens, greedy=True" in w
-    assert "SamplingParams(temperature=0)" in w
-    compile(w, "warmup.py", "exec")
+def test_base_warms_up_greedy_sampling(overlaid):
+    # patch_spec_greedy_warmup (vllm#59260) is dropped on v0.34: the base's warmup already samples at temperature 0.0
+    w = (overlaid / "vllm/v1/worker/gpu/warmup.py").read_text()
+    assert "temperature=0.0" in w
+    assert "B70_SPEC_GREEDY_WARMUP" not in w
 
 
 @needs_src
